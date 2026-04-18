@@ -90,6 +90,7 @@ implementation 'org.apache.pdfbox:pdfbox:3.0.3'
 
 - [Documentation Apache PDFBox](https://pdfbox.apache.org/)
 - [Spring Boot 3 — documentation](https://docs.spring.io/spring-boot/docs/current/reference/htmlsingle/)
+- [README-PDFBOX-THEORIE.md](README-PDFBOX-THEORIE.md) — notions PDF/PDFBox utilisées dans le POC (AcroForm, champs, coordonnées, etc.)
 
 ---
 

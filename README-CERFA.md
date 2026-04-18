@@ -204,6 +204,12 @@ build.gradle.kts         # tâches fillCerfa, listCerfaFields
 
 ---
 
+## Notions PDFBox (théorie)
+
+Les concepts PDF et les classes PDFBox utilisés (AcroForm, champs texte / cases / radio, widgets, DA, `Loader`, etc.) sont détaillés dans [README-PDFBOX-THEORIE.md](README-PDFBOX-THEORIE.md).
+
+---
+
 ## Retour au README principal
 
 [README.md](README.md) — objectifs globaux du POC, scénarios PDF généraux, prérequis.
