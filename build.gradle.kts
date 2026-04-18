@@ -1,0 +1,57 @@
+plugins {
+    java
+    id("org.springframework.boot") version "3.3.5"
+    id("io.spring.dependency-management") version "1.1.6"
+}
+
+group = "com.apachepdfbox.poc"
+version = "0.0.1-SNAPSHOT"
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(17))
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("org.springframework.boot:spring-boot-starter")
+    implementation("org.apache.pdfbox:pdfbox:3.0.3")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
+
+tasks.register<JavaExec>("fillCerfa") {
+    group = "cerfa"
+    description = "Génère la fiche d'intervention PDF (données d'exemple, PDFBox)."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.apachepdfbox.poc.cerfa.CerfaFillCli")
+    workingDir = layout.projectDirectory.asFile
+    val out = layout.buildDirectory.file("cerfa/fiche-intervention-remplie.pdf").get().asFile
+    val argList = mutableListOf("--output=" + out.absolutePath)
+    if (project.hasProperty("cerfaTemplate")) {
+        argList.add("--template=" + project.property("cerfaTemplate").toString())
+    }
+    args(argList)
+    doFirst {
+        out.parentFile.mkdirs()
+    }
+}
+
+tasks.register<JavaExec>("listCerfaFields") {
+    group = "cerfa"
+    description = "Affiche les noms des champs AcroForm d'un PDF (argument: chemin du fichier)."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.apachepdfbox.poc.cerfa.CerfaListFieldsCli")
+    workingDir = layout.projectDirectory.asFile
+    if (project.hasProperty("pdf")) {
+        args(project.property("pdf").toString())
+    }
+}

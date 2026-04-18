@@ -1,0 +1,6 @@
+spring:
+  main:
+    web-application-type: none
+
+cerfa:
+  output: build/cerfa/fiche-intervention-remplie.pdf
