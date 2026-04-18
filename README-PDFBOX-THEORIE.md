@@ -135,7 +135,7 @@ Pour dessiner du texte ou des lignes **hors formulaire** (contenu « peint » su
 
 - **`PDPageContentStream`** : écrit dans le **flux de contenu** de la page (`beginText`, `setFont`, `newLineAtOffset`, `showText`, `endText`, etc.).
 
-Utilisé dans **`CerfaDemoTemplateFactory.drawStaticLayout`** pour titres et libellés de sections. Ce n’est **pas** la même chose que remplir un champ AcroForm : le contenu du flux n’est pas éditable comme un champ formulaire.
+Utilisé dans **`CerfaDemoTemplateFactory.drawStaticLayout`** pour titres et libellés de sections, et dans **`InvoicePdfGenerator`** pour toute la facture (tableau, bandeaux, pagination). Ce n’est **pas** la même chose que remplir un champ AcroForm : le contenu du flux n’est pas éditable comme un champ formulaire. Voir [README-INVOICE.md](README-INVOICE.md).
 
 ---
 
@@ -171,7 +171,8 @@ Le POC charge une police fournie avec PDFBox pour les champs du formulaire démo
 | `PDAnnotationWidget`, rectangle, page | Construction des champs démo |
 | `PDResources`, DA, `PDType0Font` | Apparence des champs texte démo |
 | `setNeedAppearances(true)` | Démo + officiel après modifications |
-| `PDPageContentStream`, `PDType1Font` | Libellés statiques démo |
+| `PDPageContentStream`, `PDType1Font` | Libellés statiques démo Cerfa |
+| `PDPageContentStream`, `PDType0Font` | Facture **invoice** (texte + traits + rectangles) |
 | `Loader.loadPDF` | `CerfaFillCli` (fichier / classpath) |
 
 ---

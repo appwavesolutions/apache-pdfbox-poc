@@ -48,6 +48,22 @@ tasks.register<JavaExec>("fillCerfa") {
     }
 }
 
+tasks.register<JavaExec>("generateInvoice") {
+    group = "invoice"
+    description = "Génère une facture PDF from scratch (PDFBox) → build/invoice/facture.pdf."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("com.apachepdfbox.poc.invoice.InvoicePdfCli")
+    workingDir = layout.projectDirectory.asFile
+    val argList = mutableListOf<String>()
+    if (project.hasProperty("invoiceOutput")) {
+        argList.add("--output=" + project.property("invoiceOutput").toString())
+    }
+    args(argList)
+    doFirst {
+        layout.buildDirectory.dir("invoice").get().asFile.mkdirs()
+    }
+}
+
 tasks.register<JavaExec>("listCerfaFields") {
     group = "cerfa"
     description = "Affiche les noms des champs AcroForm d'un PDF (argument: chemin du fichier)."

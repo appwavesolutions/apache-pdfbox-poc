@@ -21,6 +21,8 @@ L’objectif est de montrer, par des exemples concrets et reproductibles, commen
 
 **Exemple implémenté — fiche d’intervention (PDFBox / AcroForm) :** voir le guide détaillé, les commandes Gradle et les diagrammes dans [README-CERFA.md](README-CERFA.md).
 
+**Exemple implémenté — facture PDF générée from scratch :** [README-INVOICE.md](README-INVOICE.md) (`./gradlew generateInvoice`).
+
 ---
 
 ## Scénario 1 — Modifier un PDF existant (données à des emplacements précis)
@@ -56,13 +58,12 @@ L’objectif est de montrer, par des exemples concrets et reproductibles, commen
 ## Organisation suggérée du code (à adapter)
 
 ```
-src/main/java/.../
-  pdf/
-    form/          # scénario 1 — remplissage / overlay sur modèle
-    invoice/       # scénario 2 — génération facture
+src/main/java/com/apachepdfbox/poc/
+  cerfa/           # scénario 1 — formulaire AcroForm (Cerfa)
+  invoice/         # scénario 2 — facture PDF from scratch
 src/main/resources/
-  pdf/templates/   # PDF modèles pour le scénario 1
-  images/          # logo pour la facture
+  pdf/             # modèles Cerfa, images de référence
+  invoice/         # référence visuelle facture (reference.png)
 ```
 
 ---
@@ -91,6 +92,7 @@ implementation 'org.apache.pdfbox:pdfbox:3.0.3'
 - [Documentation Apache PDFBox](https://pdfbox.apache.org/)
 - [Spring Boot 3 — documentation](https://docs.spring.io/spring-boot/docs/current/reference/htmlsingle/)
 - [README-PDFBOX-THEORIE.md](README-PDFBOX-THEORIE.md) — notions PDF/PDFBox utilisées dans le POC (AcroForm, champs, coordonnées, etc.)
+- [README-INVOICE.md](README-INVOICE.md) — génération de facture sans modèle PDF (`generateInvoice`)
 
 ---
 
