@@ -30,18 +30,21 @@ tasks.withType<Test> {
 
 tasks.register<JavaExec>("fillCerfa") {
     group = "cerfa"
-    description = "Génère la fiche d'intervention PDF (données d'exemple, PDFBox)."
+    description =
+        "Remplit le Cerfa (classpath: pdf/cerfa_15497-03.pdf) → build/cerfa/<nom>_remplie.pdf, ou modèle démo si absent."
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("com.apachepdfbox.poc.cerfa.CerfaFillCli")
     workingDir = layout.projectDirectory.asFile
-    val out = layout.buildDirectory.file("cerfa/fiche-intervention-remplie.pdf").get().asFile
-    val argList = mutableListOf("--output=" + out.absolutePath)
+    val argList = mutableListOf<String>()
+    if (project.hasProperty("cerfaOutput")) {
+        argList.add("--output=" + project.property("cerfaOutput").toString())
+    }
     if (project.hasProperty("cerfaTemplate")) {
         argList.add("--template=" + project.property("cerfaTemplate").toString())
     }
     args(argList)
     doFirst {
-        out.parentFile.mkdirs()
+        layout.buildDirectory.dir("cerfa").get().asFile.mkdirs()
     }
 }
 

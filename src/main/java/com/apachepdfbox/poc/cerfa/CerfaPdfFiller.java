@@ -11,6 +11,24 @@ public final class CerfaPdfFiller {
 
     private CerfaPdfFiller() {}
 
+    /**
+     * Détecte le type de formulaire et applique le remplissage adapté (Cerfa 15497*03 officiel, modèle
+     * démo interne, ou mapping générique).
+     */
+    public static void fillAuto(PDDocument doc, CerfaFicheData d) throws IOException {
+        PDAcroForm acro = doc.getDocumentCatalog().getAcroForm();
+        if (acro == null) {
+            throw new IllegalStateException("Ce PDF ne contient pas de formulaire AcroForm.");
+        }
+        if (CerfaOfficial15497Filler.isOfficial15497Form(acro)) {
+            CerfaOfficial15497Filler.fill(doc, d);
+        } else if (acro.getField("operateurBloc") != null) {
+            fillDemoTemplate(doc, d);
+        } else {
+            fillExternalBestEffort(doc, d);
+        }
+    }
+
     public static void fillDemoTemplate(PDDocument doc, CerfaFicheData d) throws IOException {
         PDAcroForm acro = doc.getDocumentCatalog().getAcroForm();
         if (acro == null) {

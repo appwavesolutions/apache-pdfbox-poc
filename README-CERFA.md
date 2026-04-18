@@ -13,7 +13,8 @@ Le [README principal](README.md) reste la vue d’ensemble du dépôt ; tout ce 
 | `CerfaFicheData` | Modèle de données (record Java) : une propriété par zone métier à reporter sur la fiche. |
 | `CerfaSampleData` | Données d’exemple alignées sur `pdfmodele.png`, pour exécuter le POC sans base ni API. |
 | `CerfaDemoTemplateFactory` | Construit en mémoire un **PDF A4** avec une couche **AcroForm** (champs texte nommés + libellés statiques). |
-| `CerfaPdfFiller` | Écrit les valeurs dans les champs AcroForm : mapping **exact** pour le modèle démo, **best-effort** pour un PDF externe. |
+| `CerfaPdfFiller` | Détection du type de formulaire (`fillAuto`) : Cerfa officiel, modèle démo, ou mapping générique. |
+| `CerfaOfficial15497Filler` | Remplissage du fichier `cerfa_15497-03.pdf` (champs `Fiche_no`, `Case_Maintenance`, etc.). |
 | `CerfaFillCli` | Point d’entrée `main` invoqué par la tâche Gradle `fillCerfa` (arguments `--output=`, `--template=`). |
 | `CerfaListFieldsCli` | Affiche la hiérarchie des champs AcroForm d’un PDF fourni (tâche `listCerfaFields`). |
 
@@ -38,6 +39,7 @@ flowchart LR
     Data[CerfaFicheData]
     Factory[CerfaDemoTemplateFactory]
     Filler[CerfaPdfFiller]
+    Off[CerfaOfficial15497Filler]
     Doc[(PDDocument)]
   end
 
@@ -47,8 +49,10 @@ flowchart LR
   Sample --> Data
   FillCli --> Factory
   FillCli --> Filler
+  FillCli --> Off
   Factory --> Doc
   Filler --> Doc
+  Off --> Doc
   ListCli --> Doc
 ```
 
@@ -56,41 +60,44 @@ flowchart LR
 
 ## Flux d’exécution `fillCerfa`
 
-Le comportement dépend de la présence d’un **PDF modèle externe** (Cerfa vierge remplissable).
+Le **fichier modèle** et le **nom de sortie** sont choisis ainsi : ressource classpath `pdf/cerfa_15497-03.pdf` par défaut, sinon modèle démo généré en mémoire ; sortie `build/cerfa/<stem>_remplie.pdf` sauf si `--output=` / `-PcerfaOutput=`.
 
 ```mermaid
 flowchart TD
-  A["./gradlew fillCerfa"] --> B{Option -PcerfaTemplate ?}
-  B -->|Non| C[CerfaDemoTemplateFactory.createTemplate]
+  A["./gradlew fillCerfa"] --> B{--template= ou -PcerfaTemplate ?}
   B -->|Oui| D["Loader.loadPDF(fichier)"]
-  C --> E[CerfaPdfFiller.fillDemoTemplate]
-  D --> F[CerfaPdfFiller.fillExternalBestEffort]
-  E --> G["doc.save(output)"]
-  F --> G
-  G --> H["build/cerfa/fiche-intervention-remplie.pdf"]
+  B -->|Non| C{Ressource /pdf/cerfa_15497-03.pdf ?}
+  C -->|Oui| D2["Loader.loadPDF(bytes classpath)"]
+  C -->|Non| C2[CerfaDemoTemplateFactory.createTemplate]
+  D --> E[CerfaPdfFiller.fillAuto]
+  D2 --> E
+  C2 --> E
+  E --> G["doc.save(build/cerfa/..._remplie.pdf)"]
 ```
 
 ---
 
-## Séquence type (sans PDF externe)
+## Séquence type (défaut : Cerfa en ressources)
 
 ```mermaid
 sequenceDiagram
   participant G as Gradle fillCerfa
   participant CLI as CerfaFillCli
   participant S as CerfaSampleData
-  participant F as CerfaDemoTemplateFactory
+  participant L as Loader classpath
   participant P as CerfaPdfFiller
+  participant O as CerfaOfficial15497Filler
   participant PDF as PDDocument
 
   G->>CLI: JavaExec main
   CLI->>S: interventionDeReference()
   S-->>CLI: CerfaFicheData
-  CLI->>F: createTemplate()
-  F-->>CLI: PDDocument (AcroForm vide)
-  CLI->>P: fillDemoTemplate(doc, data)
-  P->>PDF: setValue sur chaque PDField
-  CLI->>PDF: save(chemin sortie)
+  CLI->>L: loadPDF(/pdf/cerfa_15497-03.pdf)
+  L-->>CLI: PDDocument
+  CLI->>P: fillAuto(doc, data)
+  P->>O: fill (si champ Fiche_no)
+  O->>PDF: textes, cases, radio
+  CLI->>PDF: save(build/cerfa/cerfa_15497-03_remplie.pdf)
 ```
 
 ---
@@ -152,8 +159,9 @@ Table de correspondance explicite (extrait ; la liste complète est dans `CerfaP
 
 | Commande | Effet |
 |----------|--------|
-| `./gradlew fillCerfa` | Génère le modèle AcroForm démo, remplit avec `CerfaSampleData`, écrit `build/cerfa/fiche-intervention-remplie.pdf`. |
-| `./gradlew fillCerfa -PcerfaTemplate=/abs/cerfa.pdf` | Charge le PDF fourni, tente un remplissage **best-effort** (`fillExternalBestEffort`). |
+| `./gradlew fillCerfa` | Charge `src/main/resources/pdf/cerfa_15497-03.pdf`, remplit via `CerfaOfficial15497Filler`, écrit `build/cerfa/cerfa_15497-03_remplie.pdf`. |
+| `./gradlew fillCerfa -PcerfaTemplate=/abs/autre.pdf` | Charge le PDF indiqué ; `fillAuto` choisit le remplissage (officiel si champ `Fiche_no` présent, sinon démo ou best-effort). |
+| `./gradlew fillCerfa -PcerfaOutput=/abs/sortie.pdf` | Force le chemin de sortie. |
 | `./gradlew listCerfaFields -Ppdf=/abs/modele.pdf` | Affiche les noms qualifiés des champs AcroForm (y compris enfants de groupes). |
 
 Arguments directs (hors Gradle) pour le même `main` que `fillCerfa` :
@@ -163,13 +171,15 @@ Arguments directs (hors Gradle) pour le même `main` que `fillCerfa` :
 --template=/chemin/modele.pdf   (optionnel)
 ```
 
+Sans `--output`, la sortie est `build/cerfa/<nom_du_pdf_sans_extension>_remplie.pdf` (ex. `mon-modele_remplie.pdf`).
+
 ---
 
-## Utiliser le Cerfa officiel (PDF éditable)
+## Cerfa officiel `cerfa_15497-03.pdf`
 
-1. Placer le **PDF vierge** avec champs formulaire (pas un PDF « aplati » image seule).
-2. Lancer `./gradlew listCerfaFields -Ppdf=...` et noter les **noms exacts** des champs.
-3. Étendre `CerfaPdfFiller.fillExternalBestEffort` : pour chaque donnée métier, ajouter le nom réel dans la liste des candidats passée à `setAny`, ou introduire un fichier de mapping (évolution naturelle du POC).
+Le fichier **éditable** est versionné sous `src/main/resources/pdf/cerfa_15497-03.pdf`. Le remplissage dédié est dans `CerfaOfficial15497Filler` (textes, cases à cocher, bouton radio `Bouton_Oui`, grilles fréquence / ADR selon heuristiques sur les libellés de `CerfaFicheData`).
+
+Pour un **autre** PDF administratif, lancer `listCerfaFields`, puis étendre `CerfaOfficial15497Filler` ou `fillExternalBestEffort`, ou ajouter un fichier de mapping.
 
 Sans couche AcroForm, il faudrait une autre stratégie (overlay `PDPageContentStream` avec coordonnées), hors périmètre actuel.
 
@@ -182,10 +192,12 @@ src/main/java/com/apachepdfbox/poc/cerfa/
   CerfaFicheData.java
   CerfaSampleData.java
   CerfaDemoTemplateFactory.java
+  CerfaOfficial15497Filler.java
   CerfaPdfFiller.java
   CerfaFillCli.java
   CerfaListFieldsCli.java
 src/main/resources/pdf/
+  cerfa_15497-03.pdf     # modèle officiel remplissable (classpath)
   pdfmodele.png          # référence visuelle (optionnelle)
 build.gradle.kts         # tâches fillCerfa, listCerfaFields
 ```
